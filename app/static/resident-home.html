@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ec">
+  <title>Resident home – SGNeighbourhood</title>
+  <link rel="stylesheet" href="/static/style.css?v=navy-teal">
+  <link rel="stylesheet" href="/static/resident-pages.css?v=navy-teal-2">
+</head>
+<body>
+<header class="app-header resident-header"><div class="app-header__inner resident-header__inner">
+  <a class="brand-lockup resident-brand" href="/static/resident-home.html"><span class="resident-brand__mark" aria-hidden="true"><svg class="icon"><use href="/static/icons.svg#building"></use></svg></span><span>SGNeighbourhood<small>Neighbours looking out for neighbours</small></span></a>
+  <div class="resident-header__tools">
+    <nav class="resident-nav" aria-label="Resident pages">
+      <a href="/static/resident-home.html" aria-current="page">Home</a>
+      <a href="/static/resident.html">Make a report</a>
+      <a href="/static/my-reports.html">My reports</a>
+      <a href="/static/announcements.html">Announcements</a>
+      <a href="/static/contact.html">Contact us</a>
+      <button type="button" data-open-kaki aria-controls="sgn-chat-panel">Ask Kaki</button>
+    </nav>
+    <div class="font-controls" role="group" aria-label="Text size">
+      <span class="font-controls__label">Text size</span>
+      <button type="button" data-font-decrease aria-label="Decrease text size">A−</button>
+      <button type="button" data-font-reset aria-label="Reset text size">A</button>
+      <button type="button" data-font-increase aria-label="Increase text size">A+</button>
+      <span class="sr-only" data-font-size-status role="status" aria-live="polite"></span>
+    </div>
+  </div>
+</div></header>
+<main class="resident-main resident-main--wide">
+  <section class="hero">
+    <span class="eyebrow">Resident home</span>
+    <h1>Let’s look after the places we share.</h1>
+    <p>Report an issue in a shared area, follow your reports, or check the latest Town Council announcements.</p>
+    <div class="hero-actions">
+      <a class="button-link primary" href="/static/resident.html">Make a report</a>
+      <a class="button-link" href="/static/my-reports.html">View my reports</a>
+      <a class="button-link" href="/static/announcements.html">Announcements</a>
+      <a class="button-link" href="/static/contact.html">Contact Town Council</a>
+    </div>
+  </section>
+
+  <section class="panel" id="shared-areas" aria-labelledby="responsibility-heading">
+    <span class="eyebrow">Who looks after what?</span>
+    <h2 id="responsibility-heading">What does the Town Council manage?</h2>
+    <p>Punggol Town Council generally maintains shared estate property and facilities—places used by residents together, rather than inside one home.</p>
+    <div class="columns">
+      <article class="info-card">
+        <h3>Usually managed by the Town Council</h3>
+        <ul>
+          <li>Common corridors, staircases, lifts and void decks</li>
+          <li>Playgrounds, fitness corners and estate car parks</li>
+          <li>Estate cleaning, landscaping and drainage</li>
+          <li>Common lighting, water pumps and some shared pipework</li>
+        </ul>
+      </article>
+      <article class="info-card">
+        <h3>Usually not managed by the Town Council</h3>
+        <ul>
+          <li>Repairs and maintenance inside an individual flat</li>
+          <li>Household appliances and private fixtures</li>
+          <li>Renovation waste, house removals and built-in items under the bulky-item service</li>
+        </ul>
+        <p>For flat-specific maintenance, see HDB’s <a href="https://www.hdb.gov.sg/managing-my-home/renovation-and-maintenance/home-maintenance/home-care-guide" target="_blank" rel="noopener noreferrer">Home Care Guide</a>.</p>
+      </article>
+    </div>
+    <p class="note">Some issues involve HDB or another service provider. If you are unsure, describe the location in your report and ask the Town Council for guidance. See the <a href="https://punggol-tc.org.sg/faqs/" target="_blank" rel="noopener noreferrer">official Town Council FAQs</a>.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="bulky-heading">
+    <span class="eyebrow">Punggol Town Council service</span>
+    <h2 id="bulky-heading">Bulky item removal</h2>
+    <p>The Town Council offers a bulky-item removal service. Check the official service page for current terms and booking details.</p>
+    <p><a href="https://punggol-tc.org.sg/services/bulky-item-removal/" target="_blank" rel="noopener noreferrer">Read bulky-item service details</a> or <a href="https://punggol-tc.org.sg/contact-us/#contact-form" target="_blank" rel="noopener noreferrer">contact the Town Council</a>.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="latest-announcements-heading">
+    <span class="eyebrow">Town Council updates</span>
+    <h2 id="latest-announcements-heading">Latest announcements</h2>
+    <div id="homeAnnouncements" class="resident-list" aria-live="polite">Loading announcements…</div>
+    <a class="button-link" href="/static/announcements.html">View all announcements</a>
+  </section>
+</main>
+<footer class="resident-footer"><div class="resident-footer__inner"><span>SGNeighbourhood · Resident services</span><span>For current service terms, follow official Town Council links.</span></div></footer>
+<script>
+(() => {
+  const container = document.getElementById("homeAnnouncements");
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  async function load() {
+    try {
+      const response = await fetch("/api/announcements");
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const items = await response.json();
+      container.innerHTML = items.slice(0, 3).map(item => `<article class="announcement-card"><div class="announcement-meta">${new Date(item.published_at || item.created_at).toLocaleDateString()}</div><h2>${escapeHtml(item.title)}</h2><p>${escapeHtml(item.body)}</p></article>`).join("") || "<p>No announcements have been published yet.</p>";
+    } catch (error) {
+      container.textContent = `Announcements could not be loaded. ${error.message}`;
+    }
+  }
+  load();
+  window.setInterval(() => { if (!document.hidden) load(); }, 30000);
+})();
+</script>
+<script src="/static/accessibility.js" defer></script>
+<script src="/static/chat.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ec">
+  <title>My reports – SGNeighbourhood</title>
+  <link rel="stylesheet" href="/static/style.css?v=navy-teal">
+  <link rel="stylesheet" href="/static/resident-pages.css?v=navy-teal-2">
+</head>
+<body>
+<header class="app-header resident-header"><div class="app-header__inner resident-header__inner">
+  <a class="brand-lockup resident-brand" href="/static/resident-home.html"><span class="resident-brand__mark" aria-hidden="true"><svg class="icon"><use href="/static/icons.svg#building"></use></svg></span><span>SGNeighbourhood<small>Neighbours looking out for neighbours</small></span></a>
+  <div class="resident-header__tools">
+    <nav class="resident-nav" aria-label="Resident pages">
+      <a href="/static/resident-home.html">Home</a><a href="/static/resident.html">Make a report</a>
+      <a href="/static/my-reports.html" aria-current="page">My reports</a><a href="/static/announcements.html">Announcements</a>
+      <a href="/static/contact.html">Contact us</a><button type="button" data-open-kaki aria-controls="sgn-chat-panel">Ask Kaki</button>
+    </nav>
+    <div class="font-controls" role="group" aria-label="Text size"><span class="font-controls__label">Text size</span><button type="button" data-font-decrease aria-label="Decrease text size">A−</button><button type="button" data-font-reset aria-label="Reset text size">A</button><button type="button" data-font-increase aria-label="Increase text size">A+</button><span class="sr-only" data-font-size-status role="status" aria-live="polite"></span></div>
+  </div>
+</div></header>
+<main class="resident-main">
+  <section class="page-heading"><span class="eyebrow">Your reports</span><h1>My reports</h1><p>Reports saved in this browser profile appear here. Select a report to see its details and latest status.</p></section>
+  <div id="reportListStatus" class="note" role="status" aria-live="polite">Loading your reports…</div>
+  <div id="reportList" class="resident-list" aria-live="polite"></div>
+  <p><button class="primary" id="makeReportButton" type="button">Make a report</button></p>
+</main>
+<footer class="resident-footer"><div class="resident-footer__inner"><span>SGNeighbourhood · Resident services</span><span>Keep your report reference for future access.</span></div></footer>
+<script>
+(() => {
+  const list = document.getElementById("reportList");
+  const status = document.getElementById("reportListStatus");
+  const key = `sgneighbourhood-report-ids:${sessionStorage.getItem("demoName") || "resident"}`;
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  const names = { fire: "Fire hazard", leak: "Water leak", light: "Light out", lift: "Lift issue", cleanliness: "Cleanliness", repair: "Repair", other: "Other", submitted: "Submitted", acknowledged: "Acknowledged", in_progress: "In Progress", resolved: "Resolved", closed: "Closed" };
+  let loading = false;
+  document.getElementById("makeReportButton").addEventListener("click", () => window.location.assign("/static/resident.html"));
+  async function load() {
+    if (loading || document.hidden) return;
+    loading = true;
+    let ids;
+    try {
+      ids = JSON.parse(localStorage.getItem(key) || "[]");
+      if (!Array.isArray(ids)) throw new Error("Saved report references are invalid.");
+    } catch (error) {
+      status.textContent = `This browser could not read its saved report list. ${error.message}`;
+      loading = false;
+      return;
+    }
+    if (!ids.length) {
+      list.replaceChildren();
+      status.textContent = "No reports are saved for this browser profile yet.";
+      loading = false;
+      return;
+    }
+    try {
+      const results = await Promise.all(ids.filter(id => typeof id === "string").map(async id => {
+        const response = await fetch(`/api/reports/${encodeURIComponent(id)}`);
+        if (response.status === 404) return null;
+        if (!response.ok) throw new Error(`Could not load a report (HTTP ${response.status}).`);
+        return response.json();
+      }));
+      const reports = results.filter(Boolean);
+      if (reports.length !== ids.length) localStorage.setItem(key, JSON.stringify(reports.map(report => report.id)));
+      reports.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      list.innerHTML = reports.map(report => {
+        const category = names[report.picked_category] || report.picked_category || report.category || "Report";
+        const currentStatus = names[report.status] || report.status || "Status unavailable";
+        const place = [report.location, report.block && `Block ${report.block}`, report.unit].filter(Boolean).join(" · ") || "Location not provided";
+        return `<a class="report-card-link" href="/static/report-detail.html?id=${encodeURIComponent(report.id)}"><div class="report-card-link__top"><strong>${esc(category)}</strong><span class="status-chip status-chip--${String(report.status || "").replace(/[^a-z_]/g, "")}">${esc(currentStatus)}</span></div><p class="report-card-link__summary">${esc(report.text || report.ai?.description || "No description provided.")}</p><div class="report-card-link__meta"><span>${esc(place)}</span><span>${esc(new Date(report.created_at).toLocaleString())}</span><span>Ref. ${esc(report.id)}</span></div></a>`;
+      }).join("");
+      status.textContent = reports.length ? `${reports.length} ${reports.length === 1 ? "report" : "reports"} found.` : "No reports are currently saved for this browser profile.";
+    } catch (error) {
+      status.textContent = `Unable to load your reports. ${error.message}`;
+    } finally {
+      loading = false;
+    }
+  }
+  load();
+  window.setInterval(() => { if (!document.hidden) load(); }, 5000);
+  window.addEventListener("focus", load);
+})();
+</script>
+<script src="/static/accessibility.js" defer></script>
+<script src="/static/chat.js" defer></script>
+</body>
+</html>

@@ -3,6 +3,7 @@ import base64
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 from . import config
 
@@ -29,6 +30,13 @@ def _encode(frame) -> bytes:
 
 def image_frames(path: Path) -> list[bytes]:
     img = cv2.imread(str(path))
+    if img is None:
+        raise ValueError("Could not read image file")
+    return [_encode(img)]
+
+
+def image_frames_from_bytes(image: bytes) -> list[bytes]:
+    img = cv2.imdecode(np.frombuffer(image, dtype=np.uint8), cv2.IMREAD_COLOR)
     if img is None:
         raise ValueError("Could not read image file")
     return [_encode(img)]

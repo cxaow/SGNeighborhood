@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ec">
+  <title>Announcements – SGNeighbourhood</title>
+  <link rel="stylesheet" href="/static/style.css?v=navy-teal">
+  <link rel="stylesheet" href="/static/resident-pages.css?v=navy-teal-2">
+</head>
+<body>
+<header class="app-header resident-header"><div class="app-header__inner resident-header__inner">
+  <a class="brand-lockup resident-brand" href="/static/resident-home.html"><span class="resident-brand__mark" aria-hidden="true"><svg class="icon"><use href="/static/icons.svg#building"></use></svg></span><span>SGNeighbourhood<small>Neighbours looking out for neighbours</small></span></a>
+  <div class="resident-header__tools">
+    <nav class="resident-nav" aria-label="Resident pages"><a href="/static/resident-home.html">Home</a><a href="/static/resident.html">Make a report</a><a href="/static/my-reports.html">My reports</a><a href="/static/announcements.html" aria-current="page">Announcements</a><a href="/static/contact.html">Contact us</a><button type="button" data-open-kaki aria-controls="sgn-chat-panel">Ask Kaki</button></nav>
+    <div class="font-controls" role="group" aria-label="Text size"><span class="font-controls__label">Text size</span><button type="button" data-font-decrease aria-label="Decrease text size">A−</button><button type="button" data-font-reset aria-label="Reset text size">A</button><button type="button" data-font-increase aria-label="Increase text size">A+</button><span class="sr-only" data-font-size-status role="status" aria-live="polite"></span></div>
+  </div>
+</div></header>
+<main class="resident-main">
+  <section class="page-heading"><span class="eyebrow">Updates for residents</span><h1>Town Council announcements</h1><p>Notices and service updates published by the Town Council appear here.</p></section>
+  <div id="announcementStatus" class="note" role="status" aria-live="polite">Loading announcements…</div>
+  <div id="announcementList" class="resident-list"></div>
+</main>
+<footer class="resident-footer"><div class="resident-footer__inner"><span>SGNeighbourhood · Resident services</span><span>For urgent or emergency issues, use the Contact page.</span></div></footer>
+<script>
+(() => {
+  const list = document.getElementById("announcementList");
+  const status = document.getElementById("announcementStatus");
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  async function load() {
+    try {
+      const response = await fetch("/api/announcements");
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const items = await response.json();
+      list.innerHTML = items.map(item => `<article class="announcement-card"><div class="announcement-meta">Published ${esc(new Date(item.published_at || item.created_at).toLocaleString())}</div><h2>${esc(item.title)}</h2><p>${esc(item.body)}</p></article>`).join("");
+      status.textContent = items.length ? `${items.length} announcement${items.length === 1 ? "" : "s"}.` : "There are no current announcements.";
+    } catch (error) {
+      status.textContent = `Unable to load announcements. ${error.message}`;
+    }
+  }
+  load();
+  window.setInterval(() => { if (!document.hidden) load(); }, 30000);
+})();
+</script>
+<script src="/static/accessibility.js" defer></script><script src="/static/chat.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ec">
+  <title>Report details – SGNeighbourhood</title>
+  <link rel="stylesheet" href="/static/style.css?v=navy-teal">
+  <link rel="stylesheet" href="/static/resident-pages.css?v=navy-teal-2">
+</head>
+<body>
+<header class="app-header resident-header"><div class="app-header__inner resident-header__inner">
+  <a class="brand-lockup resident-brand" href="/static/resident-home.html"><span class="resident-brand__mark" aria-hidden="true"><svg class="icon"><use href="/static/icons.svg#building"></use></svg></span><span>SGNeighbourhood<small>Neighbours looking out for neighbours</small></span></a>
+  <div class="resident-header__tools">
+    <nav class="resident-nav" aria-label="Resident pages"><a href="/static/resident-home.html">Home</a><a href="/static/resident.html">Make a report</a><a href="/static/my-reports.html">My reports</a><a href="/static/announcements.html">Announcements</a><a href="/static/contact.html">Contact us</a><button type="button" data-open-kaki aria-controls="sgn-chat-panel">Ask Kaki</button></nav>
+    <div class="font-controls" role="group" aria-label="Text size"><span class="font-controls__label">Text size</span><button type="button" data-font-decrease aria-label="Decrease text size">A−</button><button type="button" data-font-reset aria-label="Reset text size">A</button><button type="button" data-font-increase aria-label="Increase text size">A+</button><span class="sr-only" data-font-size-status role="status" aria-live="polite"></span></div>
+  </div>
+</div></header>
+<main class="resident-main">
+  <p><a href="/static/my-reports.html">← Back to My reports</a></p>
+  <div id="reportDetailStatus" class="note" role="status" aria-live="polite">Loading report…</div>
+  <div id="reportDetail"></div>
+</main>
+<footer class="resident-footer"><div class="resident-footer__inner"><span>SGNeighbourhood · Resident services</span><span>Report information is shown as recorded in the system.</span></div></footer>
+<script>
+(() => {
+  const container = document.getElementById("reportDetail");
+  const status = document.getElementById("reportDetailStatus");
+  const id = new URLSearchParams(location.search).get("id");
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  const categories = { fire: "Fire hazard", leak: "Water leak", light: "Light out", lift: "Lift issue", cleanliness: "Cleanliness", repair: "Repair", other: "Other" };
+  const statuses = { submitted: "Submitted", acknowledged: "Acknowledged", in_progress: "In Progress", resolved: "Resolved", closed: "Closed" };
+  const assessments = { common_area: "Town Council / common property", private_residence: "Resident / private property", other_agency: "Other agency", yes: "Town Council / common property", no: "Resident / private property", unsure: "Not yet assessed" };
+  let loading = false;
+  async function load() {
+    if (!id || loading || document.hidden) {
+      if (!id) status.textContent = "No report reference was provided.";
+      return;
+    }
+    loading = true;
+    try {
+      const response = await fetch(`/api/reports/${encodeURIComponent(id)}`);
+      if (!response.ok) throw new Error(response.status === 404 ? "This report could not be found." : `The server returned HTTP ${response.status}.`);
+      const report = await response.json();
+      const media = report.media_type === "video"
+        ? `<video class="detail-media" controls playsinline src="/media/${encodeURIComponent(report.media_file)}"></video>`
+        : `<img class="detail-media" src="/media/${encodeURIComponent(report.media_file)}" alt="Media attached to this report">`;
+      const place = [report.location, report.block && `Block ${report.block}`, report.unit].filter(Boolean).join(" · ") || "Not provided";
+      const timeline = Array.isArray(report.history) ? report.history : [];
+      container.innerHTML = `<section class="panel"><span class="eyebrow">Report ${esc(report.id)}</span><h1>${esc(categories[report.picked_category] || report.picked_category || "Neighbourhood issue")}</h1><p><span class="status-chip status-chip--${String(report.status || "").replace(/[^a-z_]/g, "")}">${esc(statuses[report.status] || report.status || "Status unavailable")}</span></p>${media}<h2>Description</h2><p>${esc(report.text || report.ai?.description || "No description provided.")}</p><dl class="kv"><dt>Location</dt><dd>${esc(place)}</dd><dt>Responsibility assessment</dt><dd>${esc(assessments[report.shared_area] || "Not yet assessed")}</dd><dt>Submitted</dt><dd>${esc(new Date(report.created_at).toLocaleString())}</dd><dt>Reference</dt><dd>${esc(report.id)}</dd></dl></section>
+      ${report.staff_reply ? `<section class="panel"><h2>Update from Town Council</h2><p>${esc(report.staff_reply)}</p>${report.assigned_to ? `<p class="hint">Assigned to ${esc(report.assigned_to)}</p>` : ""}</section>` : ""}
+      <section class="panel"><h2>Status history</h2>${timeline.length ? `<ol class="timeline">${timeline.map(item => `<li><strong>${esc(statuses[item.status] || item.status)}</strong><div class="announcement-meta">${esc(new Date(item.at).toLocaleString())}</div>${item.note ? `<p>${esc(item.note)}</p>` : ""}</li>`).join("")}</ol>` : "<p>Status history is not available.</p>"}</section>`;
+      status.textContent = "Report details are up to date.";
+    } catch (error) {
+      status.textContent = `Unable to load report. ${error.message}`;
+    } finally {
+      loading = false;
+    }
+  }
+  load();
+  window.setInterval(() => { if (!document.hidden) load(); }, 5000);
+})();
+</script>
+<script src="/static/accessibility.js" defer></script>
+<script src="/static/chat.js" defer></script>
+</body>
+</html>

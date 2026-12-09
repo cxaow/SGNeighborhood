@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ec">
+  <title>Manage announcements – SGNeighbourhood</title>
+  <link rel="stylesheet" href="/static/style.css?v=navy-teal">
+  <link rel="stylesheet" href="/static/resident-pages.css?v=navy-teal-2">
+  <style>
+    .council-page { width: min(100% - 36px, 980px); margin: 30px auto 60px; }
+    .council-auth { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; }
+    .council-announcement { display: grid; gap: 12px; }
+    .council-announcement__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .status-chip--draft { color: #40545e; background: #edf1f1; }
+    .status-chip--archived { color: #873e3b; background: var(--urgent-soft); }
+    @media(max-width:620px) { .council-auth { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<header class="app-header resident-header"><div class="app-header__inner resident-header__inner">
+  <a class="brand-lockup resident-brand" href="/static/dashboard.html"><span class="resident-brand__mark" aria-hidden="true"><svg class="icon"><use href="/static/icons.svg#building"></use></svg></span><span>SGNeighbourhood<small>Council workspace</small></span></a>
+  <nav class="resident-nav" aria-label="Council pages"><a href="/static/dashboard.html">Dashboard</a><a href="/static/council-announcements.html" aria-current="page">Announcements</a><a href="/static/resident-home.html">Resident site</a></nav>
+</div></header>
+<main class="council-page">
+  <section class="page-heading"><span class="eyebrow">Town Council dashboard</span><h1>Manage announcements</h1><p>Create a notice, save it as a draft, or publish it to the resident announcements page.</p></section>
+  <section id="councilTokenPanel" class="panel" hidden>
+    <h2>Council access</h2><p>The server requires a council token for announcement management in production. It is kept in this browser session.</p>
+    <div class="council-auth"><div class="field"><label for="councilToken">Council token</label><input id="councilToken" type="password" autocomplete="off"></div><button id="saveCouncilToken" type="button">Save token</button></div>
+  </section>
+  <div id="councilAnnouncementStatus" class="note" role="status" aria-live="polite">Checking access…</div>
+  <section class="panel">
+    <h2 id="editorHeading">Create announcement</h2>
+    <form id="announcementForm" class="form-grid">
+      <div class="field field--full"><label for="announcementTitle">Title <span class="required">Required</span></label><input id="announcementTitle" maxlength="160" required></div>
+      <div class="field field--full"><label for="announcementBody">Message <span class="required">Required</span></label><textarea id="announcementBody" maxlength="5000" required></textarea></div>
+      <div class="field"><label for="announcementStatus">Save as</label><select id="announcementStatus"><option value="draft">Draft</option><option value="published">Published</option></select></div>
+      <div class="form-actions"><button class="primary" type="submit" id="announcementSave">Save announcement</button><button type="button" id="announcementCancel" hidden>Cancel edit</button></div>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>All announcements</h2>
+    <div id="managedAnnouncements" class="resident-list" aria-live="polite"></div>
+  </section>
+</main>
+<footer class="resident-footer"><div class="resident-footer__inner"><span>SGNeighbourhood · Council workspace</span><span>Published items are visible to residents.</span></div></footer>
+<script>
+(() => {
+  const form = document.getElementById("announcementForm");
+  const title = document.getElementById("announcementTitle");
+  const body = document.getElementById("announcementBody");
+  const state = document.getElementById("announcementStatus");
+  const notice = document.getElementById("councilAnnouncementStatus");
+  const list = document.getElementById("managedAnnouncements");
+  const tokenPanel = document.getElementById("councilTokenPanel");
+  const tokenInput = document.getElementById("councilToken");
+  const tokenKey = "sgneighbourhood-council-token";
+  let editingId = null;
+  try { tokenInput.value = sessionStorage.getItem(tokenKey) || ""; } catch (error) { notice.textContent = `Could not read the saved token. ${error.message}`; }
+
+  function authHeaders(extra = {}) {
+    let token = "";
+    try { token = sessionStorage.getItem(tokenKey) || ""; } catch (error) { throw new Error(`Could not read council token. ${error.message}`); }
+    return { ...extra, ...(token ? { "X-Council-Token": token } : {}) };
+  }
+  async function request(url, options = {}) {
+    const response = await fetch(url, { ...options, headers: authHeaders(options.headers || {}) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.detail || `The server returned HTTP ${response.status}.`);
+    return result;
+  }
+  function render(items) {
+    const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    list.innerHTML = items.map(item => `<article class="announcement-card council-announcement"><div class="announcement-meta">${esc(item.status)} · Updated ${esc(new Date(item.updated_at).toLocaleString())}</div><h2>${esc(item.title)}</h2><p>${esc(item.body)}</p><div class="council-announcement__actions"><button type="button" data-edit="${esc(item.id)}">Edit</button>${item.status === "published" ? `<button type="button" data-status="draft" data-id="${esc(item.id)}">Unpublish</button>` : `<button type="button" data-status="published" data-id="${esc(item.id)}">Publish</button>`}<button type="button" data-status="archived" data-id="${esc(item.id)}">Archive</button><button type="button" data-delete="${esc(item.id)}">Delete</button></div></article>`).join("") || "<p>No announcements yet.</p>";
+    list.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click", () => edit(items.find(item => item.id === button.dataset.edit))));
+    list.querySelectorAll("[data-status]").forEach(button => button.addEventListener("click", () => changeStatus(button.dataset.id, button.dataset.status)));
+    list.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", () => remove(button.dataset.delete)));
+  }
+  async function load() {
+    try {
+      const items = await request("/api/announcements/manage");
+      render(items);
+      notice.textContent = `${items.length} announcement${items.length === 1 ? "" : "s"} loaded.`;
+    } catch (error) {
+      notice.textContent = `Unable to load announcements. ${error.message}`;
+    }
+  }
+  function edit(item) {
+    if (!item) return;
+    editingId = item.id;
+    title.value = item.title;
+    body.value = item.body;
+    state.value = item.status === "published" ? "published" : "draft";
+    document.getElementById("editorHeading").textContent = "Edit announcement";
+    document.getElementById("announcementSave").textContent = "Save changes";
+    document.getElementById("announcementCancel").hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+    title.focus();
+  }
+  function resetEditor() {
+    editingId = null;
+    form.reset();
+    state.value = "draft";
+    document.getElementById("editorHeading").textContent = "Create announcement";
+    document.getElementById("announcementSave").textContent = "Save announcement";
+    document.getElementById("announcementCancel").hidden = true;
+  }
+  async function changeStatus(id, statusValue) {
+    try {
+      const item = (await request("/api/announcements/manage")).find(entry => entry.id === id);
+      if (!item) throw new Error("Announcement not found.");
+      await request(`/api/announcements/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: item.title, body: item.body, status: statusValue }) });
+      notice.textContent = "Announcement updated.";
+      await load();
+    } catch (error) { notice.textContent = `Unable to update announcement. ${error.message}`; }
+  }
+  async function remove(id) {
+    if (!window.confirm("Delete this announcement permanently?")) return;
+    try {
+      await request(`/api/announcements/${encodeURIComponent(id)}`, { method: "DELETE" });
+      notice.textContent = "Announcement deleted.";
+      await load();
+    } catch (error) { notice.textContent = `Unable to delete announcement. ${error.message}`; }
+  }
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const payload = JSON.stringify({ title: title.value, body: body.value, status: state.value });
+    const url = editingId ? `/api/announcements/${encodeURIComponent(editingId)}` : "/api/announcements";
+    try {
+      await request(url, { method: editingId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: payload });
+      notice.textContent = editingId ? "Announcement updated." : "Announcement saved.";
+      resetEditor();
+      await load();
+    } catch (error) { notice.textContent = `Unable to save announcement. ${error.message}`; }
+  });
+  document.getElementById("announcementCancel").addEventListener("click", resetEditor);
+  document.getElementById("saveCouncilToken").addEventListener("click", () => {
+    try {
+      sessionStorage.setItem(tokenKey, tokenInput.value.trim());
+      notice.textContent = "Council token saved for this browser session.";
+      load();
+    } catch (error) { notice.textContent = `Could not save council token. ${error.message}`; }
+  });
+  fetch("/api/health").then(response => response.json()).then(health => {
+    tokenPanel.hidden = !health.council_auth_required;
+    load();
+  }).catch(error => { notice.textContent = `Could not check council access settings. ${error.message}`; });
+})();
+</script>
+</body>
+</html>

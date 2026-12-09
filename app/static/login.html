@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SGNeighbourhood – Sign in</title>
+  <link rel="stylesheet" href="/static/style.css?v=navy-teal">
+  <link rel="stylesheet" href="/static/login.css?v=navy-teal">
+  <meta name="theme-color" content="#f7f4ec">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <a class="brand-lockup" href="/" aria-label="SGNeighbourhood home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon"><use href="/static/icons.svg#building"></use></svg>
+        </span>
+        <span>
+          <span class="brand-name">SGNeighbourhood</span>
+          <span class="brand-caption">Neighbours looking out for neighbours</span>
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-width login-main">
+    <section class="login-layout" aria-labelledby="welcome-title">
+      <div class="login-intro">
+        <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>One neighbourhood, together</div>
+        <h1 id="welcome-title">Our block, our home.<br><em>Let’s make it better.</em></h1>
+        <p>Sign in as a resident to report an issue, or as Town Council staff to help out your neighbourhood.</p>
+      </div>
+
+      <section class="login-card" aria-labelledby="login-title">
+        <span class="section-kicker">Welcome</span>
+        <h2 id="login-title">Who are you signing in as?</h2>
+        <p class="login-card__lede">Choose your role first, then continue with Singpass.</p>
+
+        <div class="login-roles" role="group" aria-label="Choose your role">
+          <button class="login-role" type="button" data-role="resident" aria-pressed="false">
+            <span class="login-role__icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg>
+            </span>
+            <span class="login-role__copy">
+              <span class="login-role__eyebrow">For people who live here</span>
+              <strong>Resident</strong>
+              <span>Report an issue and follow its progress.</span>
+            </span>
+            <span class="login-role__check" aria-hidden="true"><svg class="icon"><use href="/static/icons.svg#check"></use></svg></span>
+          </button>
+
+          <button class="login-role" type="button" data-role="council" aria-pressed="false">
+            <span class="login-role__icon" aria-hidden="true">
+              <svg class="icon"><use href="/static/icons.svg#building"></use></svg>
+            </span>
+            <span class="login-role__copy">
+              <span class="login-role__eyebrow">For the caretakers of the neighbourhood</span>
+              <strong>Town Council staff</strong>
+              <span>Review reports and coordinate responses.</span>
+            </span>
+            <span class="login-role__check" aria-hidden="true"><svg class="icon"><use href="/static/icons.svg#check"></use></svg></span>
+          </button>
+        </div>
+
+        <button class="login-singpass" id="singpass-login" type="button" disabled>
+          <span class="login-singpass__brand">Singpass</span>
+          <span class="login-singpass__label">Continue with Singpass</span>
+          <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow-right"></use></svg>
+        </button>
+        <p class="login-status" id="login-status" role="status" aria-live="polite">Select a role to continue.</p>
+        <div class="login-demo-note">
+          <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#shield-check"></use></svg>
+          <span>Demo sign-in only. Real Singpass authentication is not connected yet.</span>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="page-width">
+      <div class="site-footer__meta">
+        <span class="site-footer__brand">SGNeighbourhood ©</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const demoProfiles = {
+      resident: { label: "Resident", name: "Jane Doe", location: "Punggol Spectra", block: "123", unit: "#05-12", destination: "/static/resident-home.html", page: "resident home" },
+      council: { label: "Town Council staff", name: "Alex Tan", destination: "/static/dashboard.html", page: "council dashboard" },
+    };
+    const roleButtons = [...document.querySelectorAll(".login-role")];
+    const signInButton = document.getElementById("singpass-login");
+    const status = document.getElementById("login-status");
+    let selectedRole = "";
+    let signingIn = false;
+
+    roleButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        if (signingIn) return;
+        selectedRole = button.dataset.role;
+        roleButtons.forEach((roleButton) => {
+          roleButton.setAttribute("aria-pressed", String(roleButton === button));
+        });
+        signInButton.disabled = false;
+        status.textContent = `${demoProfiles[selectedRole].label} selected. Continue to the ${demoProfiles[selectedRole].page} page.`;
+      });
+    });
+
+    signInButton.addEventListener("click", () => {
+      const profile = demoProfiles[selectedRole];
+      if (!profile || signingIn) return;
+      signingIn = true;
+      sessionStorage.setItem("demoRole", selectedRole);
+      sessionStorage.setItem("demoName", profile.name);
+      if (selectedRole === "resident") {
+        sessionStorage.setItem("residentLocation", profile.location);
+        sessionStorage.setItem("residentBlock", profile.block);
+        sessionStorage.setItem("residentUnit", profile.unit);
+      }
+      signInButton.disabled = true;
+      roleButtons.forEach((button) => { button.disabled = true; });
+      status.textContent = `Demo sign-in complete as ${profile.label}. Redirecting…`;
+      window.setTimeout(() => window.location.assign(profile.destination), 450);
+    });
+  </script>
+</body>
+</html>

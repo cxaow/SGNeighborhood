@@ -85,6 +85,20 @@ def analyse_live(frames, text, picked, is_video) -> dict:
     return normalise(_parse_json(res.choices[0].message.content or ""))
 
 
+def translate_audio_to_english(audio: bytes, filename: str, content_type: str) -> str:
+    """Detect the spoken language and return an English translation."""
+    from openai import OpenAI
+
+    client = OpenAI(base_url=config.AI_BASE_URL, api_key=config.AI_API_KEY, timeout=config.AI_TIMEOUT_SECONDS)
+    result = client.audio.translations.create(
+        model=config.AI_AUDIO_TRANSLATION_MODEL,
+        file=(filename, audio, content_type),
+        response_format="json",
+    )
+    translated = result if isinstance(result, str) else result.text
+    return translated.strip()
+
+
 # ---------------- Mock mode: keyword rules (no model needed) ----------------
 MOCK_RULES = [
     # (keywords, category, severity, hazards, action, tip, responsibility)

@@ -1,118 +1,602 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SGNeighbourhood – Council dashboard</title><link rel="stylesheet" href="/static/style.css">
-<style>
-header{padding-left:max(20px,calc((100% - 1360px)/2));padding-right:max(20px,calc((100% - 1360px)/2))}
-header h1{display:flex;align-items:center;gap:11px}
-.brand-icon{display:grid;place-items:center;width:38px;height:38px;background:rgba(255,255,255,.13);border-radius:12px;font-size:19px}
-.brand-copy{display:grid}.brand-copy small{color:#c3d6ce;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
-.header-right{display:flex;align-items:center;gap:14px}
-#engine{font-size:12px;color:#d4e4dc}
-.dashboard-intro,.tiles,main{max-width:1360px;margin-left:auto;margin-right:auto}
-.dashboard-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:32px 22px 18px}
-.dashboard-intro h2{margin:0;font-size:27px;letter-spacing:-.04em}
-.dashboard-intro p{margin:5px 0 0;color:var(--mute)}
-.live-label{display:inline-flex;align-items:center;gap:8px;color:#52645e;font-size:13px;font-weight:650}
-.live-dot{width:8px;height:8px;background:#4b9e72;border-radius:50%;box-shadow:0 0 0 4px #e1f1e7}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0 22px}
-.tile{position:relative;overflow:hidden;padding:18px 20px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
-.tile span{color:var(--mute);font-size:13px;font-weight:600}
-.tile b{display:block;margin-top:3px;font-size:30px;line-height:1.2;letter-spacing:-.04em}
-.tile.urgent-stat{border-top:3px solid #d36a60}.tile.pending-stat{border-top:3px solid #d3a553}.tile.resolved-stat{border-top:3px solid #65a67f}
-main{display:grid;grid-template-columns:minmax(350px,.88fr) minmax(0,1.12fr);align-items:start;gap:18px;padding:20px 22px 48px}
-.queue-panel,.detail-panel{min-width:0}
-.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;font-size:16px}
-.queue-panel{padding:18px;background:rgba(255,255,255,.56);border:1px solid var(--line);border-radius:16px}
-.filters{display:grid;grid-template-columns:minmax(140px,1fr) minmax(112px,.65fr);gap:8px;margin-bottom:12px}
-.filters input{grid-column:1/-1}
-.filters select{min-width:0;padding:9px;font-size:13px}
-.row{position:relative;margin:0 0 9px;padding:14px 14px 13px 17px;background:#fff;border:1px solid var(--line);border-left:3px solid #bdc9c2;border-radius:11px;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
-.row:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(28,57,48,.08)}
-.row.sel{border-color:#5b9c81;box-shadow:0 0 0 2px rgba(77,146,122,.14)}
-.row.urgent-b{border-left-color:var(--red)}.row.normal-b{border-left-color:var(--amber)}.row.low-b{border-left-color:var(--green)}
-.row.done{opacity:.64}
-.row-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
-.row-title{font-size:14px;font-weight:720}
-.row-location{margin-bottom:5px;color:#394a45;font-size:13px}
-.row-meta{color:var(--mute);font-size:11px}
-.alert{padding:13px 14px;margin-bottom:9px;color:#55451f;background:#fff8e9;border:1px solid #f0deb2;border-radius:11px;font-size:13px}
-.alert b{color:#725316}
-.detail-panel .card{margin-bottom:14px}
-.detail-panel h2{display:flex;flex-wrap:wrap;align-items:center;gap:9px;font-size:19px}
-.media{display:block;max-width:100%;max-height:340px;margin:0 auto 15px;border-radius:11px;background:#eef2ef;object-fit:contain}
-.empty-detail{min-height:320px;display:grid;place-content:center;text-align:center;color:var(--mute)}
-.empty-detail span{font-size:36px}
-.empty-detail h2{display:block!important;margin:10px 0 4px;color:var(--ink);font-size:17px!important}
-.empty-detail p{max-width:270px;margin:0}
-.new{animation:flash 1.2s ease-out 2}
-@keyframes flash{0%{box-shadow:0 0 0 4px rgba(211,165,83,.38)}100%{box-shadow:var(--shadow)}}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);max-width:760px}.tiles{max-width:760px}}
-@media(max-width:600px){.dashboard-intro{align-items:flex-start;padding:24px 16px 15px}.dashboard-intro h2{font-size:23px}.dashboard-intro p{font-size:13px}.live-label{font-size:11px;white-space:nowrap}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 16px}.tile{padding:13px 14px}.tile b{font-size:25px}main{padding:16px 12px 32px}.queue-panel{padding:13px}.header-right{gap:7px}.header-right a{font-size:12px}.brand-copy small{font-size:9px}}
-</style></head><body>
-<header><h1><span class="brand-icon" aria-hidden="true">⌂</span><span class="brand-copy">SGNeighbourhood<small>Council workspace</small></span></h1><div class="header-right"><span id="engine"></span><a href="/static/resident.html">Resident portal ↗</a></div></header>
-<div class="dashboard-intro"><div><h2>Good day, team</h2><p>Review reports, spot patterns and keep residents informed.</p></div><div class="live-label"><span class="live-dot"></span>Live report feed</div></div>
-<div class="tiles" id="tiles"></div>
-<main>
-<section class="queue-panel" aria-label="Report queue">
-  <h2 class="section-heading">Report queue <span id="report-count" class="muted"></span></h2>
-  <div id="patterns"></div>
-  <div class="filters">
-    <input id="q" placeholder="Search description, block or reference" aria-label="Search reports">
-    <select id="fs" aria-label="Filter by severity"><option value="">All priorities</option><option>urgent</option><option>normal</option><option>low</option></select>
-    <select id="fst" aria-label="Filter by status"><option value="">All statuses</option><option>submitted</option><option>acknowledged</option><option>in_progress</option><option>resolved</option><option>closed</option></select>
-  </div>
-  <div id="list"></div>
-</section>
-<section id="detail" class="detail-panel" aria-live="polite"><div class="card empty-detail"><div><span aria-hidden="true">◉</span><h2>Choose a report</h2><p>Select an item from the queue to review the details and update its progress.</p></div></div></section>
-</main>
-<script>
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const SEV={urgent:"🔴 URGENT",normal:"🟡 NORMAL",low:"🟢 GENERAL"};
-let selected=null,known=null,loading=false,refreshTimer;
-function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();setTimeout(()=>o.stop(),250)}catch{}}
-async function load(){
-  if(loading)return;loading=true;
-  const p=new URLSearchParams();if(q.value)p.set("q",q.value);if(fs.value)p.set("severity",fs.value);if(fst.value)p.set("status",fst.value);
-  try{
-  const responses=await Promise.all(["/api/reports?"+p,"/api/summary","/api/patterns","/api/health"].map(u=>fetch(u)));
-  if(responses.some(r=>!r.ok))throw new Error("A dashboard service returned an error.");
-  const [rows,sum,pat,h]=await Promise.all(responses.map(r=>r.json()));
-  engine.textContent=`AI: ${h.ai_mode==="live"?h.model:"mock mode"}`;
-  tiles.innerHTML=[["Open urgent",sum.open_urgent,"urgent-stat"],["New today",sum.new_today,""],["Pending",sum.pending,"pending-stat"],["Resolved",sum.resolved,"resolved-stat"]]
-    .map(([k,v,c])=>`<div class="tile ${c}"><span>${k}</span><b>${v}</b></div>`).join("");
-  patterns.innerHTML=pat.map(x=>`<div class="alert">⚠️ <b>Pattern detected</b><br>${esc(x.insight)}<div class="muted">Units: ${esc(x.units.join(", "))}</div></div>`).join("");
-  const ids=new Set(rows.map(r=>r.id));const fresh=known?rows.filter(r=>!known.has(r.id)):[];known=ids;
-  if(fresh.length)beep();
-  document.getElementById("report-count").textContent=`${rows.length} ${rows.length===1?"report":"reports"}`;
-  list.innerHTML=rows.map(r=>`<div class="row ${r.severity}-b ${["resolved","closed"].includes(r.status)?"done":""} ${r.id===selected?"sel":""} ${fresh.some(f=>f.id===r.id)?"new":""}" onclick="show('${r.id}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('${r.id}')}">
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SGNeighbourhood – Council dashboard</title>
+    <meta name="theme-color" content="#f7f4ec" />
+    <link rel="stylesheet" href="/static/style.css?v=navy-teal" />
+    <style>
+      header {
+        padding-left: max(20px, calc((100% - 1360px) / 2));
+        padding-right: max(20px, calc((100% - 1360px) / 2));
+      }
+      header h1 {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .brand-icon {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        background: rgba(255, 255, 255, 0.13);
+        border-radius: 12px;
+        font-size: 19px;
+      }
+      .brand-copy {
+        display: grid;
+      }
+      .brand-copy small {
+        color: #d1e4e3;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .dashboard-intro,
+      .tiles,
+      main {
+        max-width: 1360px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .dashboard-intro {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 32px 22px 18px;
+      }
+      .dashboard-intro h2 {
+        margin: 0;
+        font-size: 27px;
+        letter-spacing: -0.04em;
+      }
+      .dashboard-intro p {
+        margin: 5px 0 0;
+        color: var(--mute);
+      }
+      .live-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--mute);
+        font-size: 13px;
+        font-weight: 650;
+      }
+      .live-dot {
+        width: 8px;
+        height: 8px;
+        background: var(--green);
+        border-radius: 50%;
+        box-shadow: 0 0 0 4px var(--green-soft);
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        padding: 0 22px;
+      }
+      .tile {
+        position: relative;
+        overflow: hidden;
+        padding: 18px 20px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        box-shadow: var(--shadow);
+      }
+      .tile span {
+        color: var(--mute);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .tile b {
+        display: block;
+        margin-top: 3px;
+        font-size: 30px;
+        line-height: 1.2;
+        letter-spacing: -0.04em;
+      }
+      .tile.urgent-stat {
+        border-top: 3px solid var(--red);
+      }
+      .tile.pending-stat {
+        border-top: 3px solid var(--amber);
+      }
+      .tile.resolved-stat {
+        border-top: 3px solid var(--green);
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(350px, 0.88fr) minmax(0, 1.12fr);
+        align-items: start;
+        gap: 18px;
+        padding: 20px 22px 48px;
+      }
+      .queue-panel,
+      .detail-panel {
+        min-width: 0;
+      }
+      .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 0 0 12px;
+        font-size: 16px;
+      }
+      .queue-panel {
+        padding: 18px;
+        background: rgba(255, 254, 250, 0.8);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+      }
+      .filters {
+        display: grid;
+        grid-template-columns: minmax(140px, 1fr) minmax(112px, 0.65fr);
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .filters input {
+        grid-column: 1/-1;
+      }
+      .filters select {
+        min-width: 0;
+        padding: 9px;
+        font-size: 13px;
+      }
+      .row {
+        position: relative;
+        margin: 0 0 9px;
+        padding: 14px 14px 13px 17px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 3px solid #bdc9c8;
+        border-radius: 11px;
+        cursor: pointer;
+        transition:
+          transform 0.16s ease,
+          box-shadow 0.16s ease,
+          border-color 0.16s ease;
+      }
+      .row:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 5px 16px rgba(25, 57, 72, 0.09);
+      }
+      .row.sel {
+        border-color: var(--brand);
+        box-shadow: 0 0 0 2px rgba(31, 103, 114, 0.16);
+      }
+      .row.urgent-b {
+        border-left-color: var(--red);
+      }
+      .row.normal-b {
+        border-left-color: var(--amber);
+      }
+      .row.low-b {
+        border-left-color: var(--green);
+      }
+      .row.done {
+        opacity: 0.64;
+      }
+      .row-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .row-title {
+        font-size: 14px;
+        font-weight: 720;
+      }
+      .row-location {
+        margin-bottom: 5px;
+        color: var(--ink);
+        font-size: 13px;
+      }
+      .row-meta {
+        color: var(--mute);
+        font-size: 11px;
+      }
+      .alert {
+        padding: 13px 14px;
+        margin-bottom: 9px;
+        color: #5d491f;
+        background: var(--warning-soft);
+        border: 1px solid #eadbb7;
+        border-radius: 11px;
+        font-size: 13px;
+      }
+      .alert b {
+        color: #765016;
+      }
+      .detail-panel .card {
+        margin-bottom: 14px;
+      }
+      .detail-panel h2 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 9px;
+        font-size: 19px;
+      }
+      .media {
+        display: block;
+        max-width: 100%;
+        max-height: 340px;
+        margin: 0 auto 15px;
+        border-radius: 11px;
+        background: #edf1ef;
+        object-fit: contain;
+      }
+      .empty-detail {
+        min-height: 320px;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        color: var(--mute);
+      }
+      .empty-detail span {
+        font-size: 36px;
+      }
+      .empty-detail h2 {
+        display: block !important;
+        margin: 10px 0 4px;
+        color: var(--ink);
+        font-size: 17px !important;
+      }
+      .empty-detail p {
+        max-width: 270px;
+        margin: 0;
+      }
+      .new {
+        animation: flash 1.2s ease-out 2;
+      }
+      @keyframes flash {
+        0% {
+          box-shadow: 0 0 0 4px rgba(167, 108, 25, 0.25);
+        }
+        100% {
+          box-shadow: var(--shadow);
+        }
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+          max-width: 760px;
+        }
+        .tiles {
+          max-width: 760px;
+        }
+      }
+      @media (max-width: 600px) {
+        header {
+          flex-wrap: wrap;
+          align-items: flex-start;
+          gap: 10px;
+        }
+        .dashboard-intro {
+          align-items: flex-start;
+          padding: 24px 16px 15px;
+        }
+        .dashboard-intro h2 {
+          font-size: 23px;
+        }
+        .dashboard-intro p {
+          font-size: 13px;
+        }
+        .live-label {
+          font-size: 11px;
+          white-space: nowrap;
+        }
+        .tiles {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 9px;
+          padding: 0 16px;
+        }
+        .tile {
+          padding: 13px 14px;
+        }
+        .tile b {
+          font-size: 25px;
+        }
+        main {
+          padding: 16px 12px 32px;
+        }
+        .queue-panel {
+          padding: 13px;
+        }
+        .header-right {
+          width: 100%;
+          flex-wrap: wrap;
+          justify-content: flex-start;
+          gap: 7px;
+        }
+        .header-right a {
+          padding: 7px 10px;
+          font-size: 12px;
+        }
+        .brand-copy small {
+          font-size: 9px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>
+        <span class="brand-icon" aria-hidden="true"
+          ><svg class="icon">
+            <use href="/static/icons.svg#building"></use></svg></span
+        ><span class="brand-copy"
+          >SGNeighbourhood<small>Council workspace</small></span
+        >
+      </h1>
+      <div class="header-right">
+        <a href="/static/council-announcements.html">Manage announcements ↗</a
+        ><a href="/static/resident-home.html">Resident portal ↗</a>
+      </div>
+    </header>
+    <div class="dashboard-intro">
+      <div>
+        <h2>Good day, team</h2>
+        <p>Review reports, spot patterns and keep residents informed.</p>
+      </div>
+      <div class="live-label">
+        <span class="live-dot"></span>Live report feed
+      </div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <main>
+      <section class="queue-panel" aria-label="Report queue">
+        <h2 class="section-heading">
+          Report queue <span id="report-count" class="muted"></span>
+        </h2>
+        <div id="patterns"></div>
+        <div class="filters">
+          <input
+            id="q"
+            placeholder="Search description, block or reference"
+            aria-label="Search reports"
+          />
+          <select id="fs" aria-label="Filter by severity">
+            <option value="">All priorities</option>
+            <option>urgent</option>
+            <option>normal</option>
+            <option>low</option>
+          </select>
+          <select id="fst" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            <option value="submitted">Submitted</option>
+            <option value="acknowledged">Acknowledged</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+            <option value="closed">Closed</option>
+          </select>
+        </div>
+        <div id="list"></div>
+      </section>
+      <section id="detail" class="detail-panel" aria-live="polite">
+        <div class="card empty-detail">
+          <div>
+            <span aria-hidden="true">◉</span>
+            <h2>Choose a report</h2>
+            <p>
+              Select an item from the queue to review the details and update its
+              progress.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const SEV = {
+        urgent: "🔴 URGENT",
+        normal: "🟡 NORMAL",
+        low: "🟢 GENERAL",
+      };
+      const STATUS_LABELS = {
+        submitted: "Submitted",
+        acknowledged: "Acknowledged",
+        in_progress: "In Progress",
+        resolved: "Resolved",
+        closed: "Closed",
+      };
+      const ASSESSMENTS = {
+        "": "Not assessed",
+        common_area: "Town Council / common property",
+        private_residence: "Resident / private property",
+        other_agency: "Other agency",
+      };
+      const ASSESSMENT_ALIASES = {
+        yes: "common_area",
+        no: "private_residence",
+        unsure: "",
+      };
+      const AI_RESPONSIBILITY_LABELS = {
+        town_council: "Town Council",
+        resident: "Resident",
+        unclear: "Unclear",
+      };
+      const statusLabel = (status) =>
+        STATUS_LABELS[status] ||
+        String(status || "Status unavailable")
+          .replace(/_/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+      const assessmentValue = (value) =>
+        ASSESSMENT_ALIASES[value] ??
+        (Object.prototype.hasOwnProperty.call(ASSESSMENTS, value) ? value : "");
+      const assessmentLabel = (value) => ASSESSMENTS[assessmentValue(value)];
+      let selected = null,
+        known = null,
+        loading = false,
+        refreshTimer;
+      function beep() {
+        try {
+          const c = new AudioContext(),
+            o = c.createOscillator();
+          o.connect(c.destination);
+          o.frequency.value = 880;
+          o.start();
+          setTimeout(() => o.stop(), 250);
+        } catch {}
+      }
+      async function load() {
+        if (loading) return;
+        loading = true;
+        const p = new URLSearchParams();
+        if (q.value) p.set("q", q.value);
+        if (fs.value) p.set("severity", fs.value);
+        if (fst.value) p.set("status", fst.value);
+        try {
+          const responses = await Promise.all(
+            [
+              "/api/reports?" + p,
+              "/api/summary",
+              "/api/patterns",
+            ].map((u) => fetch(u)),
+          );
+          if (responses.some((r) => !r.ok))
+            throw new Error("A dashboard service returned an error.");
+          const [rows, sum, pat] = await Promise.all(
+            responses.map((r) => r.json()),
+          );
+          tiles.innerHTML = [
+            ["Open urgent", sum.open_urgent, "urgent-stat"],
+            ["New today", sum.new_today, ""],
+            ["Pending", sum.pending, "pending-stat"],
+            ["Resolved", sum.resolved, "resolved-stat"],
+          ]
+            .map(
+              ([k, v, c]) =>
+                `<div class="tile ${c}"><span>${k}</span><b>${v}</b></div>`,
+            )
+            .join("");
+          patterns.innerHTML = pat
+            .map(
+              (x) =>
+                `<div class="alert">⚠️ <b>Pattern detected</b><br>${esc(x.insight)}<div class="muted">Units: ${esc(x.units.join(", "))}</div></div>`,
+            )
+            .join("");
+          const ids = new Set(rows.map((r) => r.id));
+          const fresh = known ? rows.filter((r) => !known.has(r.id)) : [];
+          known = ids;
+          if (fresh.length) beep();
+          document.getElementById("report-count").textContent =
+            `${rows.length} ${rows.length === 1 ? "report" : "reports"}`;
+          list.innerHTML =
+            rows
+              .map(
+                (
+                  r,
+                ) => `<div class="row ${r.severity}-b ${["resolved", "closed"].includes(r.status) ? "done" : ""} ${r.id === selected ? "sel" : ""} ${fresh.some((f) => f.id === r.id) ? "new" : ""}" onclick="show('${r.id}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('${r.id}')}">
     <div class="row-top"><span class="pill ${r.severity}">${SEV[r.severity]}</span><span class="muted">${esc(r.id)}</span></div>
-    <div class="row-location"><span class="row-title">${esc(r.ai.category.replace("_"," "))}</span> · Block ${esc(r.block||"?")} ${esc(r.unit)}</div>
-    <div>${esc(r.text||r.ai.description)}</div>
-    <div class="row-meta">${new Date(r.created_at).toLocaleString()} · ${esc(r.status.replace("_"," "))}${r.assigned_to?" · Assigned to "+esc(r.assigned_to):""} · ${r.media_type==="video"?"Video":"Photo"}</div></div>`).join("")||"<p class=muted>No reports match these filters.</p>";
-  }catch(error){list.innerHTML="<p class=muted>Couldn’t load reports. Check your connection and try again.</p>";engine.textContent="Dashboard connection issue";}
-  finally{loading=false;}
-}
-async function show(id){selected=id;const response=await fetch("/api/reports/"+id);if(!response.ok){detail.innerHTML="<div class='card muted'>Couldn’t load this report. Please try again.</div>";return}const r=await response.json();const a=r.ai;
-  const m=r.media_type==="video"?`<video class="media" src="/media/${r.media_file}" controls></video>`:`<img class="media" src="/media/${r.media_file}">`;
-  detail.innerHTML=`<div class="card"><h2 style="margin-top:0">${esc(r.id)} <span class="pill ${r.severity}">${SEV[r.severity]}</span></h2>
+    <div class="row-location"><span class="row-title">${esc(r.ai.category.replace("_", " "))}</span> · ${esc([r.location, r.block && `Block ${r.block}`, r.unit].filter(Boolean).join(" · ") || "Location not provided")}</div>
+    <div>${esc(r.text || r.ai.description)}</div>
+    <div class="row-meta">${new Date(r.created_at).toLocaleString()} · ${esc(statusLabel(r.status))}${r.assigned_to ? " · Assigned to " + esc(r.assigned_to) : ""} · ${r.media_type === "video" ? "Video" : "Photo"}</div></div>`,
+              )
+              .join("") || "<p class=muted>No reports match these filters.</p>";
+        } catch (error) {
+          list.innerHTML =
+            "<p class=muted>Couldn’t load reports. Check your connection and try again.</p>";
+        } finally {
+          loading = false;
+        }
+      }
+      async function show(id) {
+        selected = id;
+        const response = await fetch("/api/reports/" + id);
+        if (!response.ok) {
+          detail.innerHTML =
+            "<div class='card muted'>Couldn’t load this report. Please try again.</div>";
+          return;
+        }
+        const r = await response.json();
+        const a = r.ai;
+        const m =
+          r.media_type === "video"
+            ? `<video class="media" src="/media/${r.media_file}" controls></video>`
+            : `<img class="media" src="/media/${r.media_file}">`;
+        detail.innerHTML = `<div class="card"><h2 style="margin-top:0">${esc(r.id)} <span class="pill ${r.severity}">${SEV[r.severity]}</span></h2>
   ${m}<p>${esc(r.text)}</p>
-  <dl class="kv"><dt>Location</dt><dd>Blk ${esc(r.block)} ${esc(r.unit)}</dd><dt>Resident</dt><dd>${r.anonymous?"Anonymous":esc(r.name)+" "+esc(r.contact)}</dd>
-  <dt>Resident picked</dt><dd>${esc(r.picked_category||"-")}</dd></dl></div>
+  <dl class="kv"><dt>Location</dt><dd>${esc([r.location, r.block && `Block ${r.block}`, r.unit].filter(Boolean).join(" · ") || "Location not provided")}</dd><dt>Responsibility assessment</dt><dd>${esc(assessmentLabel(r.shared_area))}</dd><dt>Resident</dt><dd>${r.anonymous ? "Anonymous" : esc(r.name) + " " + esc(r.contact)}</dd>
+  <dt>Resident picked</dt><dd>${esc(r.picked_category || "-")}</dd></dl></div>
   <div class="card ai-card"><h3>🤖 What AI sees</h3>
-  <div class="frames">${r.frame_files.map(f=>`<img src="/media/${f}" title="frame sent to model">`).join("")}</div>
-  <p class="muted">${a.frames_analysed} frame(s) · engine: ${esc(a.engine)} · ${a.latency_ms} ms · confidence ${Math.round(a.confidence*100)}%</p>
+  <div class="frames">${r.frame_files.map((f) => `<img src="/media/${f}" title="frame sent to model">`).join("")}</div>
+  <p class="muted">${a.frames_analysed} frame(s) analysed · ${a.latency_ms} ms · confidence ${Math.round(a.confidence * 100)}%</p>
   <dl class="kv"><dt>Category</dt><dd>${esc(a.category)}</dd><dt>Severity</dt><dd>${esc(a.severity)}</dd>
-  <dt>Description</dt><dd>${esc(a.description)}</dd><dt>Hazards</dt><dd>${a.hazards.map(h=>`⚠️ ${esc(h)}`).join("<br>")||"None detected"}</dd>
+  <dt>Description</dt><dd>${esc(a.description)}</dd><dt>Hazards</dt><dd>${a.hazards.map((h) => `⚠️ ${esc(h)}`).join("<br>") || "None detected"}</dd>
   <dt>Suggested action</dt><dd>${esc(a.suggested_action)}</dd><dt>Tip sent to resident</dt><dd>${esc(a.resident_tip)}</dd>
-  <dt>Responsibility</dt><dd>${esc(a.responsibility.replace("_"," "))}</dd></dl>
-  <details><summary class="muted">Raw JSON</summary><pre style="white-space:pre-wrap">${esc(JSON.stringify(a,null,2))}</pre></details></div>
+  <dt>AI suggested responsibility</dt><dd>${esc(AI_RESPONSIBILITY_LABELS[a.responsibility] || "Unclear")}</dd></dl></div>
   <div class="card"><h3 style="margin-top:0">Update</h3>
-  <label>Status</label><select id="st">${["submitted","acknowledged","in_progress","resolved","closed"].map(s=>`<option ${s===r.status?"selected":""}>${s}</option>`).join("")}</select>
-  <label>Assign to</label><input id="asg" value="${esc(r.assigned_to||"")}" placeholder="e.g. Ahmad (plumbing)">
-  <label>Reply to resident</label><textarea id="rp" rows="2" placeholder="Our technician will arrive by 3pm."></textarea><br><br>
+  <label for="st">Status</label><select id="st">${Object.entries(STATUS_LABELS)
+    .map(
+      ([value, label]) =>
+        `<option value="${value}" ${value === r.status ? "selected" : ""}>${label}</option>`,
+    )
+    .join("")}</select>
+  <label for="assessment">Responsibility assessment</label><select id="assessment">${Object.entries(
+    ASSESSMENTS,
+  )
+    .map(
+      ([value, label]) =>
+        `<option value="${value}" ${value === assessmentValue(r.shared_area) ? "selected" : ""}>${label}</option>`,
+    )
+    .join("")}</select>
+  <p class="muted">Review the location and report before deciding responsibility. Then assign it to the appropriate team or staff member.</p>
+  <label for="asg">Assign to team or staff member</label><input id="asg" value="${esc(r.assigned_to || "")}" placeholder="e.g. Plumbing team or Ahmad">
+  <label for="rp">Reply to resident</label><textarea id="rp" rows="2" placeholder="Our technician will arrive by 3pm."></textarea><br><br>
   <button class="primary" onclick="save('${r.id}')">Save &amp; notify resident</button>
-  <h4>History</h4>${r.history.map(h=>`<div class="muted">${new Date(h.at).toLocaleString()} – <b>${esc(h.status)}</b> ${esc(h.note)}</div>`).join("")}</div>`;
-  load();}
-async function save(id){const response=await fetch("/api/reports/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({status:st.value,assigned_to:asg.value,reply:rp.value||null})});if(!response.ok){alert("Couldn’t save this update. Please try again.");return}show(id);}
-[q,fs,fst].forEach(e=>e.oninput=()=>{clearTimeout(refreshTimer);refreshTimer=setTimeout(load,180)});load();setInterval(load,5000);
-</script></body></html>
+  <h4>History</h4>${r.history.map((h) => `<div class="muted">${new Date(h.at).toLocaleString()} – <b>${esc(statusLabel(h.status))}</b> ${esc(h.note)}</div>`).join("")}</div>`;
+        load();
+      }
+      async function save(id) {
+        const response = await fetch("/api/reports/" + id, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status: st.value,
+            assigned_to: asg.value,
+            reply: rp.value || null,
+            shared_area: document.getElementById("assessment").value,
+          }),
+        });
+        if (!response.ok) {
+          alert("Couldn’t save this update. Please try again.");
+          return;
+        }
+        show(id);
+      }
+      [q, fs, fst].forEach(
+        (e) =>
+          (e.oninput = () => {
+            clearTimeout(refreshTimer);
+            refreshTimer = setTimeout(load, 180);
+          }),
+      );
+      load();
+      setInterval(load, 5000);
+    </script>
+  </body>
+</html>
