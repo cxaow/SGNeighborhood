@@ -1,0 +1,110 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SGNeighbourhood – Report an issue</title><link rel="stylesheet" href="/static/style.css">
+<style>
+body{font-size:16px}
+header{padding-left:max(20px,calc((100% - 1120px)/2));padding-right:max(20px,calc((100% - 1120px)/2))}
+header h1{display:flex;align-items:center;gap:10px}
+.brand-icon{display:grid;place-items:center;width:38px;height:38px;background:rgba(255,255,255,.13);border-radius:12px;font-size:20px}
+.brand-copy{display:grid}.brand-copy small{color:#c3d6ce;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+main{max-width:760px;margin-top:28px}
+.welcome{padding:0 4px 16px}
+.welcome .eyebrow{display:block;color:var(--brand);font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.welcome h2{margin:5px 0 4px;font-size:30px;line-height:1.2;letter-spacing:-.045em}
+.welcome p{margin:0;color:var(--mute)}
+.sos{display:flex;align-items:center;gap:14px;padding:14px 18px;background:#fff2ef;border-color:#f0d1cb}
+.sos-copy{flex:1}.sos-copy b{display:block;color:#76332c;font-size:14px}.sos-copy span{color:#86564f;font-size:12px}
+.sos-links{display:flex;gap:8px}.sos a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 13px;color:#fff;background:#a94037;border-radius:9px;text-decoration:none;font-size:13px;font-weight:750;white-space:nowrap;transition:background .18s ease}
+.sos a:hover{background:#843129}
+#transparency{margin-bottom:18px}
+#transparency h3{display:flex;align-items:center;gap:8px}
+#transparency .muted{font-size:13px!important;line-height:1.6}
+#f{padding:23px}
+#f>label:first-child{margin-top:0}
+.step-title{margin:0 0 12px;color:#283936;font-size:16px;font-weight:750}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.cats button{min-height:76px;padding:10px 8px;text-align:center;font-size:13px;font-weight:650;background:#fbfcfb}
+.cats button.sel{color:var(--brand);background:#e8f4ed;border-color:#6eaa88;box-shadow:0 0 0 2px rgba(77,146,122,.14)}
+.upload-hint{margin:6px 0 0;color:var(--mute);font-size:12px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.checkbox-label{display:flex;align-items:flex-start;gap:8px;font-size:13px;font-weight:500}
+.checkbox-label input{flex:0 0 18px;margin:3px 0 0}
+.submit-button{width:100%;min-height:52px;margin-top:18px;font-size:16px}
+#preview{display:none;max-width:100%;max-height:280px;margin-top:10px;border:1px solid var(--line);border-radius:11px;object-fit:contain}
+#result:empty{display:none}
+.result-id{display:inline-block;padding:8px 12px;color:var(--brand);background:#edf5ef;border-radius:9px;font-size:24px;letter-spacing:.03em}
+.track-row{display:flex;gap:9px}
+.track-row input{min-width:0}
+.track-row button{min-width:96px}
+.timeline{list-style:none;padding:0;margin:18px 0 0}
+.timeline li{position:relative;padding:0 0 16px 21px;margin-left:7px;border-left:2px solid #d5e5db}
+.timeline li:last-child{padding-bottom:0;border-left-color:transparent}
+.timeline li:before{position:absolute;top:3px;left:-6px;width:10px;height:10px;content:"";background:#4b9270;border:2px solid #e6f2e9;border-radius:50%}
+.track-note{display:block;margin-top:3px;color:#4e625b;font-size:13px}
+@media(max-width:600px){main{margin-top:20px}.welcome{padding-bottom:13px}.welcome h2{font-size:26px}.sos{align-items:flex-start;flex-direction:column;gap:10px}.sos-links{width:100%}.sos a{flex:1}.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.cats button{min-height:58px;font-size:14px}.form-row{grid-template-columns:1fr;gap:0}#f{padding:18px}.track-row button{min-width:82px}}
+</style></head><body>
+<header><h1><span class="brand-icon" aria-hidden="true">⌂</span><span class="brand-copy">SGNeighbourhood<small>Community care portal</small></span></h1><a href="/static/dashboard.html">Council workspace ↗</a></header>
+<main>
+<section class="welcome"><span class="eyebrow">Your neighbourhood, looked after</span><h2>How can we help?</h2><p>Report an estate issue and we’ll make sure it reaches the right team.</p></section>
+<div class="card sos"><div class="sos-copy"><b>Immediate danger?</b><span>Call emergency services now. This form is not monitored for emergencies.</span></div><div class="sos-links"><a href="tel:995">SCDF · 995</a><a href="tel:999">Police · 999</a></div></div>
+
+<div class="card ai-card" id="transparency">
+  <h3>🤖 You are using an AI helper</h3>
+  <div class="muted" style="font-size:15px">An AI looks at your photo or video to guess the problem type and how urgent it is, and suggests safe first steps.
+  Town Council staff always check its work. Your media is used only to handle this report.
+  The AI can be wrong. If anyone is in danger, call 995 now.</div>
+</div>
+
+<form id="f" class="card">
+  <p class="step-title">1. What is the problem?</p>
+  <div class="cats" id="cats">
+    <button type="button" data-c="emergency" aria-pressed="false">🚨 Emergency</button><button type="button" data-c="fire" aria-pressed="false">🔥 Fire hazard</button>
+    <button type="button" data-c="leak" aria-pressed="false">💧 Water leak</button><button type="button" data-c="light" aria-pressed="false">💡 Light out</button>
+    <button type="button" data-c="lift" aria-pressed="false">🛗 Lift issue</button><button type="button" data-c="cleanliness" aria-pressed="false">🧹 Cleanliness</button>
+    <button type="button" data-c="repair" aria-pressed="false">🚧 Repair</button><button type="button" data-c="other" aria-pressed="false">💬 Other</button>
+  </div>
+  <label for="file">2. Take a photo or short video</label>
+  <input type="file" id="file" name="file" accept="image/*,video/*" capture="environment" required>
+  <p class="upload-hint">A clear photo helps the team understand the issue. Video is also supported.</p>
+  <img id="preview" alt="">
+  <label for="text">3. Describe it (optional)</label>
+  <textarea id="text" name="text" rows="3" placeholder="e.g. Water dripping from kitchen ceiling"></textarea>
+  <div class="form-row">
+    <div><label for="block">Block</label><input id="block" name="block" placeholder="123"></div>
+    <div><label for="unit">Unit / place</label><input id="unit" name="unit" placeholder="#05-12 or void deck"></div>
+  </div>
+  <label for="name">Your name</label><input id="name" name="name">
+  <label for="contact">Phone or email</label><input id="contact" name="contact">
+  <label class="checkbox-label"><input type="checkbox" id="anon"> <span>Send anonymously <span class="muted">(you won’t receive updates)</span></span></label>
+  <button class="primary submit-button" id="go">Send report</button>
+</form>
+
+<div id="result"></div>
+
+<div class="card"><label for="track">Track a report</label>
+  <div class="track-row"><input id="track" placeholder="e.g. SGN-260101-AB12" aria-label="Report reference"><button type="button" onclick="track()">Check status</button></div>
+  <div id="trackOut" aria-live="polite"></div></div>
+</main>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let picked="";
+document.querySelectorAll("#cats button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#cats button").forEach(x=>{x.classList.remove("sel");x.setAttribute("aria-pressed","false")});b.classList.add("sel");b.setAttribute("aria-pressed","true");picked=b.dataset.c;});
+file.onchange=()=>{const f=file.files[0];if(f&&f.type.startsWith("image/")){preview.src=URL.createObjectURL(f);preview.style.display="block"}else preview.style.display="none"};
+const SEV={urgent:"🔴 Urgent",normal:"🟡 Normal",low:"🟢 General"};
+const WHO={town_council:"This looks like common property, so the Town Council handles it.",resident:"This looks like it is inside your flat, so repairs are usually the owner's responsibility. We'll still advise you.",unclear:"Staff will confirm whether this is common property or inside your flat."};
+f.onsubmit=async e=>{e.preventDefault();go.disabled=true;go.textContent="AI is looking at your report…";
+  const fd=new FormData();fd.append("file",file.files[0]);fd.append("text",text.value);fd.append("category",picked);
+  fd.append("block",block.value);fd.append("unit",unit.value);fd.append("name",document.getElementById("name").value);fd.append("contact",contact.value);fd.append("anonymous",anon.checked);
+  try{const r=await fetch("/api/reports",{method:"POST",body:fd});const d=await r.json();if(!r.ok)throw new Error(d.detail||r.status);
+    const a=d.ai;result.innerHTML=`<div class="card"><h2>✅ Report sent</h2><p>Your reference number:<br><b class="result-id">${esc(d.id)}</b></p>
+    <p>Priority: <span class="pill ${a.severity}">${SEV[a.severity]}</span></p>
+    <div class="ai-card"><h3>What to do now</h3><p>${esc(a.resident_tip)}</p><p class="muted">${esc(WHO[a.responsibility])}</p></div></div>`;
+    document.getElementById("track").value=d.id;f.reset();picked="";document.querySelectorAll("#cats button").forEach(x=>{x.classList.remove("sel");x.setAttribute("aria-pressed","false")});preview.style.display="none";result.scrollIntoView({behavior:"smooth"});
+  }catch(err){result.innerHTML=`<div class="card">❌ Could not send: ${esc(err.message)}</div>`}
+  go.disabled=false;go.textContent="Send report";};
+async function track(){const id=document.getElementById("track").value.trim();if(!id){trackOut.textContent="Enter your report reference to check its status.";return}
+  const r=await fetch("/api/reports/"+encodeURIComponent(id));
+  if(!r.ok){trackOut.textContent=r.status===404?"We couldn’t find that report. Check the reference and try again.":"Couldn’t check the report right now. Please try again.";return}const d=await r.json();
+  trackOut.innerHTML=`<p><span class="pill status-${esc(d.status)}">${esc(d.status.replace("_"," "))}</span>${d.assigned_to?`<span class="muted"> · Assigned to ${esc(d.assigned_to)}</span>`:""}</p>${d.staff_reply?`<div class="ai-card"><b>Update from the council</b><div>${esc(d.staff_reply)}</div></div>`:""}<ul class="timeline">${d.history.map(h=>`<li><b>${esc(h.status.replace("_"," "))}</b> <span class="muted">${new Date(h.at).toLocaleString()}</span>${h.note?`<span class="track-note">💬 ${esc(h.note)}</span>`:""}</li>`).join("")}</ul>`}
+document.getElementById("track").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();track()}});
+</script></body></html>
