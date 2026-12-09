@@ -2,6 +2,10 @@
 
 SGNeighbourhood is a local FastAPI demo for reporting neighbourhood issues with a photo or short video. Residents submit an issue through a simple portal; a Town Council dashboard shows priorities, media, AI findings, patterns, status updates, and assignments.
 
+## RAG Chatbot Workflow
+
+<img width="2586" height="1282" alt="image" src="https://github.com/user-attachments/assets/99803f49-e318-4822-9c6f-2c7e96e9b706" />
+
 ## Features
 
 - Separate resident home, report submission, report list/detail, contact, and announcements pages
